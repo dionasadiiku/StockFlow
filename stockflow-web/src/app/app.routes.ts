@@ -5,6 +5,7 @@ import { Orders } from './orders';
 import { Products } from './products';
 import { Shell } from './shell';
 import { Users } from './users';
+import { History } from './history';
 
 export const routes: Routes = [
   { path: 'login', component: Login },
@@ -15,6 +16,7 @@ export const routes: Routes = [
     children: [
       { path: 'products', component: Products },
       { path: 'orders', component: Orders },
+      { path: 'history', component: History },
       { path: 'users', component: Users, canActivate: [adminGuard] },
       { path: '', pathMatch: 'full', redirectTo: 'products' }
     ]

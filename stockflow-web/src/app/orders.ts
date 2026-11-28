@@ -3,6 +3,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -10,6 +11,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatListModule } from '@angular/material/list';
 import { MatSelectModule } from '@angular/material/select';
 import { ApiService } from './api.service';
+import { AuthService } from './auth.service';
+import { ConfirmDialog } from './confirm-dialog';
 import { CreateOrderRequest, Order, Product } from './models';
 import { Notify } from './notify.service';
 import { errorMessage } from './util';
@@ -91,7 +94,10 @@ interface DraftLine {
       @for (o of orders(); track o.id) {
         <mat-expansion-panel>
           <mat-expansion-panel-header>
-            <mat-panel-title>#{{ o.id }} {{ o.customerName }}</mat-panel-title>
+            <mat-panel-title>
+              #{{ o.id }} {{ o.customerName }}
+              <span class="badge" [class.cancelled]="o.status === 'Cancelled'">{{ o.status }}</span>
+            </mat-panel-title>
             <mat-panel-description>{{ o.createdAt | date: 'medium' }} | {{ o.total | currency }}</mat-panel-description>
           </mat-expansion-panel-header>
 
@@ -100,6 +106,14 @@ interface DraftLine {
               <li>{{ i.productName }} x {{ i.quantity }} at {{ i.unitPrice | currency }} each</li>
             }
           </ul>
+
+          @if (auth.isAdmin() && o.status !== 'Cancelled') {
+            <div class="actions">
+              <button mat-stroked-button type="button" (click)="cancel(o)">
+                <mat-icon>cancel</mat-icon> Cancel order
+              </button>
+            </div>
+          }
         </mat-expansion-panel>
       } @empty {
         <p>No orders yet.</p>
@@ -113,11 +127,16 @@ interface DraftLine {
     .grow { flex: 1; }
     .qty { width: 120px; }
     .items { margin: 0; padding-left: 1.2rem; }
+    .actions { margin-top: 1rem; }
+    .badge { margin-left: 0.75rem; padding: 2px 10px; border-radius: 12px; font-size: 12px; background: #e6f4ea; color: #137333; }
+    .badge.cancelled { background: #fce8e6; color: #b3261e; }
   `]
 })
 export class Orders {
   private api = inject(ApiService);
+  private dialog = inject(MatDialog);
   private notify = inject(Notify);
+  auth = inject(AuthService);
 
   products = signal<Product[]>([]);
   orders = signal<Order[]>([]);
@@ -186,5 +205,30 @@ export class Orders {
       },
       error: err => this.notify.error(errorMessage(err, 'Could not place the order.'))
     });
+  }
+
+  cancel(order: Order) {
+    this.dialog
+      .open(ConfirmDialog, {
+        width: '420px',
+        data: {
+          title: 'Cancel order',
+          message: `Cancel order #${order.id}? The products will be put back in stock.`,
+          confirmText: 'Cancel order'
+        }
+      })
+      .afterClosed()
+      .subscribe((confirmed?: boolean) => {
+        if (!confirmed) return;
+
+        this.api.cancelOrder(order.id).subscribe({
+          next: () => {
+            this.notify.success(`Order #${order.id} cancelled`);
+            this.loadOrders();
+            this.loadProducts();
+          },
+          error: err => this.notify.error(errorMessage(err, 'Could not cancel the order.'))
+        });
+      });
   }
 }

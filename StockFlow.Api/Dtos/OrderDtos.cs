@@ -5,7 +5,7 @@ namespace StockFlow.Api.Dtos;
 // Outgoing
 public record OrderItemDto(int ProductId, string ProductName, int Quantity, decimal UnitPrice, decimal LineTotal);
 
-public record OrderDto(int Id, string CustomerName, DateTime CreatedAt, decimal Total, List<OrderItemDto> Items);
+public record OrderDto(int Id, string CustomerName, DateTime CreatedAt, decimal Total, string Status, List<OrderItemDto> Items);
 
 // Incoming
 public class CreateOrderItemRequest

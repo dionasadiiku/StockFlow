@@ -40,6 +40,7 @@ export interface Order {
   customerName: string;
   createdAt: string;
   total: number;
+  status: string;
   items: OrderItem[];
 }
 
@@ -83,4 +84,17 @@ export interface RegisterRequest {
   password: string;
   fullName: string;
   role: string;
+}
+// Same shape as StockMovementDto in the C# API
+export interface StockMovement {
+  id: number;
+  productId: number;
+  productName: string;
+  type: string;
+  change: number;
+  quantityAfter: number;
+  note: string | null;
+  userEmail: string;
+  createdAt: string;
+  orderId: number | null;
 }

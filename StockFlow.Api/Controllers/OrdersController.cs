@@ -53,8 +53,14 @@ public class OrdersController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<OrderDto>> Create(CreateOrderRequest request)
     {
+        // If the same product appears on several lines, add the quantities together
+        var lines = request.Items
+            .GroupBy(i => i.ProductId)
+            .Select(g => new { ProductId = g.Key, Quantity = g.Sum(i => i.Quantity) })
+            .ToList();
+
         // Load all requested products from the database in one query
-        var productIds = request.Items.Select(i => i.ProductId).Distinct().ToList();
+        var productIds = lines.Select(l => l.ProductId).ToList();
         var products = await _db.Products
             .Where(p => productIds.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id);
@@ -64,8 +70,10 @@ public class OrdersController : ControllerBase
             return BadRequest($"Products not found: {string.Join(", ", missing)}");
 
         var order = new Order { CustomerName = request.CustomerName };
+        var movements = new List<StockMovement>();
+        var user = CurrentUser();
 
-        foreach (var line in request.Items)
+        foreach (var line in lines)
         {
             var product = products[line.ProductId];
 
@@ -86,17 +94,57 @@ public class OrdersController : ControllerBase
                 Quantity = line.Quantity,
                 UnitPrice = product.Price
             });
+
+            movements.Add(StockMovement.Create(
+                product, -line.Quantity, StockMovementType.Sale,
+                $"Order for {request.CustomerName}", user, order));
         }
 
-        // One SaveChanges: the order and the stock changes are saved together or not at all
+        // One SaveChanges: the order, the stock changes and the history are saved together or not at all
         _db.Orders.Add(order);
+        _db.StockMovements.AddRange(movements);
         await _db.SaveChangesAsync();
 
         return CreatedAtAction(nameof(GetById), new { id = order.Id }, ToDto(order));
     }
 
+    // POST /api/orders/5/cancel (Admin only)
+    [HttpPost("{id:int}/cancel")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<OrderDto>> Cancel(int id)
+    {
+        // Tracked on purpose: cancelling changes the stock of the products
+        var order = await _db.Orders
+            .Include(o => o.Items)
+            .ThenInclude(i => i.Product)
+            .FirstOrDefaultAsync(o => o.Id == id);
+
+        if (order is null)
+            return NotFound();
+
+        if (order.Status == OrderStatus.Cancelled)
+            return Conflict("This order is already cancelled.");
+
+        // The business rule lives in the Order entity (Domain): it puts the stock back
+        order.Cancel();
+
+        var user = CurrentUser();
+        foreach (var item in order.Items)
+        {
+            _db.StockMovements.Add(StockMovement.Create(
+                item.Product!, item.Quantity, StockMovementType.Cancellation,
+                $"Order #{order.Id} cancelled", user, order));
+        }
+
+        await _db.SaveChangesAsync();
+        return ToDto(order);
+    }
+
+    // The email of the logged-in user, stored in the stock history
+    private string CurrentUser() => User?.Identity?.Name ?? "unknown";
+
     private static OrderDto ToDto(Order o) =>
-        new(o.Id, o.CustomerName, o.CreatedAt, o.Total,
+        new(o.Id, o.CustomerName, o.CreatedAt, o.Total, o.Status.ToString(),
             o.Items.Select(i => new OrderItemDto(
                 i.ProductId, i.Product?.Name ?? string.Empty,
                 i.Quantity, i.UnitPrice, i.LineTotal)).ToList());

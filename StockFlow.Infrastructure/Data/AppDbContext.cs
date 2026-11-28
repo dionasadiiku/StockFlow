@@ -15,6 +15,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -56,6 +57,27 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
                   .WithMany()
                   .HasForeignKey(i => i.ProductId)
                   .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<StockMovement>(entity =>
+        {
+            // Stored as text (for example "Sale") so the table is easy to read
+            entity.Property(m => m.Type).HasConversion<string>().HasMaxLength(30);
+            entity.Property(m => m.Note).HasMaxLength(300);
+            entity.Property(m => m.UserEmail).IsRequired().HasMaxLength(256);
+
+            // Deleting a product also deletes its history
+            entity.HasOne(m => m.Product)
+                  .WithMany()
+                  .HasForeignKey(m => m.ProductId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(m => m.Order)
+                  .WithMany()
+                  .HasForeignKey(m => m.OrderId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(m => m.CreatedAt);
         });
     }
 }

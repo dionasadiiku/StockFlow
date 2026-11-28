@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   AppUser, Category, CreateOrderRequest, CreateProductRequest, Order,
-  Product, RegisterRequest, UpdateProductRequest
+  Product, RegisterRequest, StockMovement, UpdateProductRequest
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -45,6 +45,15 @@ export class ApiService {
 
   createOrder(request: CreateOrderRequest): Observable<Order> {
     return this.http.post<Order>(`${this.baseUrl}/orders`, request);
+  }
+
+  cancelOrder(id: number): Observable<Order> {
+    return this.http.post<Order>(`${this.baseUrl}/orders/${id}/cancel`, {});
+  }
+
+  getMovements(productId?: number | null): Observable<StockMovement[]> {
+    const query = productId ? `?productId=${productId}` : '';
+    return this.http.get<StockMovement[]>(`${this.baseUrl}/stockmovements${query}`);
   }
 
   getUsers(): Observable<AppUser[]> {

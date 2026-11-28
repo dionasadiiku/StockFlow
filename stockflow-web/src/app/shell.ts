@@ -31,6 +31,11 @@ const THEME_KEY = 'stockflow.theme';
             <span matListItemTitle>Orders</span>
           </a>
 
+          <a mat-list-item routerLink="/history" routerLinkActive #r4="routerLinkActive" [activated]="r4.isActive">
+            <mat-icon matListItemIcon>history</mat-icon>
+            <span matListItemTitle>Stock history</span>
+          </a>
+          
           @if (auth.isAdmin()) {
             <a mat-list-item routerLink="/users" routerLinkActive #r3="routerLinkActive" [activated]="r3.isActive">
               <mat-icon matListItemIcon>group</mat-icon>

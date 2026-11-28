@@ -126,4 +126,75 @@ public class OrdersControllerTests
 
         Assert.IsType<BadRequestObjectResult>(result.Result);
     }
+
+    // Creates an order through the controller and returns its id
+    private static async Task<int> PlaceOrder(string dbName, int productId, int quantity)
+    {
+        using var db = CreateContext(dbName);
+        var controller = new OrdersController(db);
+
+        var result = await controller.Create(OrderFor(productId, quantity));
+        var created = Assert.IsType<CreatedAtActionResult>(result.Result);
+        return Assert.IsType<OrderDto>(created.Value).Id;
+    }
+
+    [Fact]
+    public async Task Cancel_RestoresStock_AndWritesHistory()
+    {
+        var dbName = Guid.NewGuid().ToString();
+        var productId = SeedProduct(dbName, quantity: 10);
+        var orderId = await PlaceOrder(dbName, productId, 4);
+
+        using (var db = CreateContext(dbName))
+        {
+            var controller = new OrdersController(db);
+            var result = await controller.Cancel(orderId);
+
+            Assert.Equal("Cancelled", result.Value!.Status);
+        }
+
+        using (var db = CreateContext(dbName))
+        {
+            var product = await db.Products.SingleAsync(p => p.Id == productId);
+            Assert.Equal(10, product.Quantity);
+
+            // one movement for the sale and one for the cancellation
+            Assert.Equal(2, await db.StockMovements.CountAsync());
+        }
+    }
+
+    [Fact]
+    public async Task Cancel_ReturnsConflict_WhenOrderIsAlreadyCancelled()
+    {
+        var dbName = Guid.NewGuid().ToString();
+        var productId = SeedProduct(dbName, quantity: 10);
+        var orderId = await PlaceOrder(dbName, productId, 4);
+
+        using (var db = CreateContext(dbName))
+        {
+            await new OrdersController(db).Cancel(orderId);
+        }
+
+        using (var db = CreateContext(dbName))
+        {
+            var result = await new OrdersController(db).Cancel(orderId);
+            Assert.IsType<ConflictObjectResult>(result.Result);
+
+            // the stock was not restored twice
+            var product = await db.Products.SingleAsync(p => p.Id == productId);
+            Assert.Equal(10, product.Quantity);
+        }
+    }
+
+    [Fact]
+    public async Task Cancel_ReturnsNotFound_WhenOrderDoesNotExist()
+    {
+        var dbName = Guid.NewGuid().ToString();
+        SeedProduct(dbName, quantity: 10);
+
+        using var db = CreateContext(dbName);
+        var result = await new OrdersController(db).Cancel(9999);
+
+        Assert.IsType<NotFoundResult>(result.Result);
+    }
 }

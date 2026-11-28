@@ -9,7 +9,7 @@ namespace StockFlow.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize] // every method below needs a logged-in user
+[Authorize]
 public class ProductsController : ControllerBase
 {
     private readonly AppDbContext _db;
@@ -19,7 +19,7 @@ public class ProductsController : ControllerBase
         _db = db;
     }
 
-    // GET /api/products (any logged-in user)
+    // GET /api/products
     [HttpGet]
     public async Task<ActionResult<List<ProductDto>>> GetAll()
     {
@@ -31,7 +31,7 @@ public class ProductsController : ControllerBase
         return products.Select(ToDto).ToList();
     }
 
-    // GET /api/products/low-stock (any logged-in user)
+    // GET /api/products/low-stock
     [HttpGet("low-stock")]
     public async Task<ActionResult<List<ProductDto>>> GetLowStock()
     {
@@ -45,7 +45,7 @@ public class ProductsController : ControllerBase
         return products.Select(ToDto).ToList();
     }
 
-    // GET /api/products/5 (any logged-in user)
+    // GET /api/products/5
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ProductDto>> GetById(int id)
     {
@@ -106,6 +106,9 @@ public class ProductsController : ControllerBase
         // The business rule lives in the Product entity (Domain)
         product.IncreaseStock(request.Amount);
 
+        _db.StockMovements.Add(StockMovement.Create(
+            product, request.Amount, StockMovementType.Restock, "Restock", CurrentUser()));
+
         await _db.SaveChangesAsync();
         return ToDto(product);
     }
@@ -135,6 +138,13 @@ public class ProductsController : ControllerBase
         };
 
         _db.Products.Add(product);
+
+        if (product.Quantity > 0)
+        {
+            _db.StockMovements.Add(StockMovement.Create(
+                product, product.Quantity, StockMovementType.InitialStock, "Product created", CurrentUser()));
+        }
+
         await _db.SaveChangesAsync();
 
         return CreatedAtAction(nameof(GetById), new { id = product.Id }, ToDto(product));
@@ -161,6 +171,9 @@ public class ProductsController : ControllerBase
 
         return NoContent();
     }
+
+    // The email of the logged-in user, stored in the stock history
+    private string CurrentUser() => User?.Identity?.Name ?? "unknown";
 
     // Converts an entity into the DTO that goes out to the client
     private static ProductDto ToDto(Product p) =>
