@@ -13,3 +13,14 @@ export function errorMessage(err: unknown, fallback: string): string {
 
   return fallback;
 }
+// Saves a downloaded file (for example a CSV report) on the user's computer
+export function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+
+  // Give the browser a moment to start the download before releasing the file
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

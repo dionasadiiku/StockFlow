@@ -15,7 +15,8 @@ const TYPE_LABELS: Record<string, string> = {
   InitialStock: 'Initial stock',
   Sale: 'Sale',
   Restock: 'Restock',
-  Cancellation: 'Order cancelled'
+  Cancellation: 'Order cancelled',
+  Purchase: 'Purchase received'
 };
 
 @Component({

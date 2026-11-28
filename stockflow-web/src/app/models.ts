@@ -98,3 +98,69 @@ export interface StockMovement {
   createdAt: string;
   orderId: number | null;
 }
+// Same shape as SupplierDto in the C# API
+export interface Supplier {
+  id: number;
+  name: string;
+  email: string | null;
+  phone: string | null;
+}
+
+export interface SupplierRequest {
+  name: string;
+  email: string | null;
+  phone: string | null;
+}
+
+export interface PurchaseOrderItem {
+  productId: number;
+  productName: string;
+  quantity: number;
+  unitCost: number;
+  lineTotal: number;
+}
+
+// Same shape as PurchaseOrderDto in the C# API
+export interface PurchaseOrder {
+  id: number;
+  supplierId: number;
+  supplierName: string;
+  createdAt: string;
+  receivedAt: string | null;
+  total: number;
+  status: string;
+  items: PurchaseOrderItem[];
+}
+
+export interface CreatePurchaseOrderRequest {
+  supplierId: number;
+  items: { productId: number; quantity: number; unitCost: number }[];
+}
+// Same shape as DashboardDto in the C# API
+export interface DailySales {
+  date: string;
+  revenue: number;
+  orders: number;
+}
+
+export interface TopProduct {
+  productId: number;
+  productName: string;
+  unitsSold: number;
+  revenue: number;
+}
+
+export interface DashboardSummary {
+  days: number;
+  totalProducts: number;
+  totalUnits: number;
+  stockValue: number;
+  lowStockCount: number;
+  outOfStockCount: number;
+  ordersInPeriod: number;
+  revenueInPeriod: number;
+  cancelledInPeriod: number;
+  pendingPurchaseOrders: number;
+  salesByDay: DailySales[];
+  topProducts: TopProduct[];
+}

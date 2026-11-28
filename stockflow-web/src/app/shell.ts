@@ -31,13 +31,23 @@ const THEME_KEY = 'stockflow.theme';
             <span matListItemTitle>Orders</span>
           </a>
 
-          <a mat-list-item routerLink="/history" routerLinkActive #r4="routerLinkActive" [activated]="r4.isActive">
+          <a mat-list-item routerLink="/history" routerLinkActive #r3="routerLinkActive" [activated]="r3.isActive">
             <mat-icon matListItemIcon>history</mat-icon>
             <span matListItemTitle>Stock history</span>
           </a>
-          
+
           @if (auth.isAdmin()) {
-            <a mat-list-item routerLink="/users" routerLinkActive #r3="routerLinkActive" [activated]="r3.isActive">
+            <a mat-list-item routerLink="/suppliers" routerLinkActive #r4="routerLinkActive" [activated]="r4.isActive">
+              <mat-icon matListItemIcon>local_shipping</mat-icon>
+              <span matListItemTitle>Suppliers</span>
+            </a>
+
+            <a mat-list-item routerLink="/purchases" routerLinkActive #r5="routerLinkActive" [activated]="r5.isActive">
+              <mat-icon matListItemIcon>shopping_cart</mat-icon>
+              <span matListItemTitle>Purchase orders</span>
+            </a>
+
+            <a mat-list-item routerLink="/users" routerLinkActive #r6="routerLinkActive" [activated]="r6.isActive">
               <mat-icon matListItemIcon>group</mat-icon>
               <span matListItemTitle>Users</span>
             </a>
@@ -68,7 +78,7 @@ const THEME_KEY = 'stockflow.theme';
   `,
   styles: [`
     .container { height: 100vh; }
-    .sidenav { width: 220px; }
+    .sidenav { width: 240px; }
     .topbar { display: flex; gap: 0.75rem; }
     .spacer { flex: 1 1 auto; }
     .content { padding: 1rem 1.5rem; }
