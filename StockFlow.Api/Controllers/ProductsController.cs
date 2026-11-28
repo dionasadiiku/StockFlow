@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StockFlow.Api.Dtos;
 using StockFlow.Domain.Entities;
@@ -8,6 +9,7 @@ namespace StockFlow.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize] // every method below needs a logged-in user
 public class ProductsController : ControllerBase
 {
     private readonly AppDbContext _db;
@@ -17,7 +19,7 @@ public class ProductsController : ControllerBase
         _db = db;
     }
 
-    // GET /api/products
+    // GET /api/products (any logged-in user)
     [HttpGet]
     public async Task<ActionResult<List<ProductDto>>> GetAll()
     {
@@ -29,7 +31,7 @@ public class ProductsController : ControllerBase
         return products.Select(ToDto).ToList();
     }
 
-    // GET /api/products/low-stock
+    // GET /api/products/low-stock (any logged-in user)
     [HttpGet("low-stock")]
     public async Task<ActionResult<List<ProductDto>>> GetLowStock()
     {
@@ -43,7 +45,7 @@ public class ProductsController : ControllerBase
         return products.Select(ToDto).ToList();
     }
 
-    // GET /api/products/5
+    // GET /api/products/5 (any logged-in user)
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ProductDto>> GetById(int id)
     {
@@ -58,8 +60,59 @@ public class ProductsController : ControllerBase
         return ToDto(product);
     }
 
-    // POST /api/products
+    // PUT /api/products/5 (Admin only)
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<ProductDto>> Update(int id, UpdateProductRequest request)
+    {
+        var product = await _db.Products
+            .Include(p => p.Category)
+            .FirstOrDefaultAsync(p => p.Id == id);
+
+        if (product is null)
+            return NotFound();
+
+        var category = await _db.Categories.FindAsync(request.CategoryId);
+        if (category is null)
+            return BadRequest("Category does not exist.");
+
+        var skuTaken = await _db.Products.AnyAsync(p => p.Sku == request.Sku && p.Id != id);
+        if (skuTaken)
+            return Conflict("A product with this SKU already exists.");
+
+        product.Name = request.Name;
+        product.Sku = request.Sku;
+        product.Price = request.Price;
+        product.MinStockLevel = request.MinStockLevel;
+        product.CategoryId = request.CategoryId;
+        product.Category = category;
+
+        await _db.SaveChangesAsync();
+        return ToDto(product);
+    }
+
+    // POST /api/products/5/restock (Admin only)
+    [HttpPost("{id:int}/restock")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<ProductDto>> Restock(int id, RestockRequest request)
+    {
+        var product = await _db.Products
+            .Include(p => p.Category)
+            .FirstOrDefaultAsync(p => p.Id == id);
+
+        if (product is null)
+            return NotFound();
+
+        // The business rule lives in the Product entity (Domain)
+        product.IncreaseStock(request.Amount);
+
+        await _db.SaveChangesAsync();
+        return ToDto(product);
+    }
+
+    // POST /api/products (Admin only)
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<ProductDto>> Create(CreateProductRequest request)
     {
         var category = await _db.Categories.FindAsync(request.CategoryId);
@@ -87,16 +140,24 @@ public class ProductsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = product.Id }, ToDto(product));
     }
 
-    // DELETE /api/products/5
+    // DELETE /api/products/5 (Admin only)
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         var product = await _db.Products.FindAsync(id);
         if (product is null)
             return NotFound();
 
-        _db.Products.Remove(product);
-        await _db.SaveChangesAsync();
+        try
+        {
+            _db.Products.Remove(product);
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            return Conflict("This product appears in orders and cannot be deleted.");
+        }
 
         return NoContent();
     }

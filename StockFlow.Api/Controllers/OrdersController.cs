@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StockFlow.Api.Dtos;
 using StockFlow.Domain.Entities;
@@ -8,6 +9,7 @@ namespace StockFlow.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize] // any logged-in user (Admin or Staff) can work with orders
 public class OrdersController : ControllerBase
 {
     private readonly AppDbContext _db;
