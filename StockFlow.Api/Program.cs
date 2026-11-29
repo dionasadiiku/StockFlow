@@ -47,6 +47,13 @@ builder.Services
 builder.Services.AddAuthorization();
 builder.Services.AddScoped<TokenService>();
 
+// Email alerts for low stock
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+builder.Services.AddScoped<LowStockNotifier>();
+builder.Services.AddScoped<LowStockJob>();
+builder.Services.AddHostedService<LowStockBackgroundService>();
+
 // Allow the Angular dev server to call this API
 builder.Services.AddCors(options =>
 {

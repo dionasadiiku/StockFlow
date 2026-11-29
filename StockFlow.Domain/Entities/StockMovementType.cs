@@ -5,5 +5,6 @@ public enum StockMovementType
     InitialStock,
     Sale,
     Restock,
-    Cancellation
+    Cancellation,
+    Purchase
 }

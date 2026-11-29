@@ -166,7 +166,7 @@ public class ProductsController : ControllerBase
         }
         catch (DbUpdateException)
         {
-            return Conflict("This product appears in orders and cannot be deleted.");
+            return Conflict("This product appears in orders or purchase orders and cannot be deleted.");
         }
 
         return NoContent();

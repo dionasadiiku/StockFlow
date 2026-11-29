@@ -107,7 +107,11 @@ export class ApiService {
   downloadReport(name: 'products' | 'orders' | 'stock-movements'): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/reports/${name}.csv`, { responseType: 'blob' });
   }
-
+  
+    // Low-stock email alerts
+  runLowStockCheck(): Observable<{ productsReported: number }> {
+    return this.http.post<{ productsReported: number }>(`${this.baseUrl}/notifications/low-stock/run`, {});
+  }
   // Users
   getUsers(): Observable<AppUser[]> {
     return this.http.get<AppUser[]>(`${this.baseUrl}/auth/users`);

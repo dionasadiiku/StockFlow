@@ -13,14 +13,26 @@ services:
       timeout: 5s
       retries: 10
 
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
+
   api:
     build: .
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=stockflow;Username=postgres;Password=postgres123
+      Jwt__Key: "dev-only-key-change-me-0123456789-abcdefghijklmnopqrstuvwxyz"
+      Seed__AdminEmail: "admin@stockflow.local"
+      Seed__AdminPassword: "Admin123!"
+      Email__Host: mailpit
+      Email__Port: "1025"
     ports:
       - "8080:8080"
 
