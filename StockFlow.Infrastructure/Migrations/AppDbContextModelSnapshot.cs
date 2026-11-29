@@ -169,7 +169,7 @@ namespace StockFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Categories");
+                    b.ToTable("Categories", (string)null);
                 });
 
             modelBuilder.Entity("StockFlow.Domain.Entities.Order", b =>
@@ -196,7 +196,7 @@ namespace StockFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Orders");
+                    b.ToTable("Orders", (string)null);
                 });
 
             modelBuilder.Entity("StockFlow.Domain.Entities.OrderItem", b =>
@@ -226,7 +226,7 @@ namespace StockFlow.Infrastructure.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("OrderItems");
+                    b.ToTable("OrderItems", (string)null);
                 });
 
             modelBuilder.Entity("StockFlow.Domain.Entities.Product", b =>
@@ -239,9 +239,6 @@ namespace StockFlow.Infrastructure.Migrations
 
                     b.Property<int>("CategoryId")
                         .HasColumnType("integer");
-
-                    b.Property<DateTime?>("LowStockNotifiedAt")
-                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("MinStockLevel")
                         .HasColumnType("integer");
@@ -270,7 +267,7 @@ namespace StockFlow.Infrastructure.Migrations
                     b.HasIndex("Sku")
                         .IsUnique();
 
-                    b.ToTable("Products");
+                    b.ToTable("Products", (string)null);
                 });
 
             modelBuilder.Entity("StockFlow.Domain.Entities.PurchaseOrder", b =>
@@ -299,7 +296,7 @@ namespace StockFlow.Infrastructure.Migrations
 
                     b.HasIndex("SupplierId");
 
-                    b.ToTable("PurchaseOrders");
+                    b.ToTable("PurchaseOrders", (string)null);
                 });
 
             modelBuilder.Entity("StockFlow.Domain.Entities.PurchaseOrderItem", b =>
@@ -329,7 +326,7 @@ namespace StockFlow.Infrastructure.Migrations
 
                     b.HasIndex("PurchaseOrderId");
 
-                    b.ToTable("PurchaseOrderItems");
+                    b.ToTable("PurchaseOrderItems", (string)null);
                 });
 
             modelBuilder.Entity("StockFlow.Domain.Entities.StockMovement", b =>
@@ -377,7 +374,7 @@ namespace StockFlow.Infrastructure.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("StockMovements");
+                    b.ToTable("StockMovements", (string)null);
                 });
 
             modelBuilder.Entity("StockFlow.Domain.Entities.Supplier", b =>
@@ -403,7 +400,7 @@ namespace StockFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Suppliers");
+                    b.ToTable("Suppliers", (string)null);
                 });
 
             modelBuilder.Entity("StockFlow.Infrastructure.Identity.ApplicationUser", b =>

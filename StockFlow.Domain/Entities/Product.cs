@@ -13,9 +13,6 @@ public class Product
     public int CategoryId { get; set; }
     public Category? Category { get; set; }
 
-    // When the low-stock email for this product was sent. Null means no alert is pending or sent.
-    public DateTime? LowStockNotifiedAt { get; set; }
-
     // True when stock is at or below the minimum level
     public bool IsLowStock => Quantity <= MinStockLevel;
 

@@ -22,12 +22,6 @@ import { errorMessage, saveBlob } from './util';
       <h1>Dashboard</h1>
       <span class="spacer"></span>
 
-      @if (auth.isAdmin()) {
-        <button mat-stroked-button type="button" class="alert-btn" (click)="sendAlertNow()">
-          <mat-icon>mail</mat-icon> Send low-stock alert
-        </button>
-      }
-
       <mat-button-toggle-group [value]="days()" (change)="setDays($event.value)" aria-label="Period">
         <mat-button-toggle [value]="7">7 days</mat-button-toggle>
         <mat-button-toggle [value]="30">30 days</mat-button-toggle>
@@ -181,7 +175,6 @@ import { errorMessage, saveBlob } from './util';
     .fill { height: 100%; border-radius: 4px; background: var(--mat-sys-primary, #3f51b5); }
     .low-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(128, 128, 128, 0.2); }
     .exports { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-    .alert-btn { margin-right: 1rem; }
   `]
 })
 export class Dashboard {
@@ -254,18 +247,6 @@ export class Dashboard {
     this.api.downloadReport(report).subscribe({
       next: blob => saveBlob(blob, `${report}.csv`),
       error: err => this.notify.error(errorMessage(err, 'Could not download the report.'))
-    });
-  }
-
-    sendAlertNow() {
-    this.api.runLowStockCheck().subscribe({
-      next: result =>
-        this.notify.success(
-          result.productsReported > 0
-            ? `Alert sent for ${result.productsReported} product(s).`
-            : 'No new low-stock products to report.'
-        ),
-      error: err => this.notify.error(errorMessage(err, 'Could not send the alert.'))
     });
   }
 }
