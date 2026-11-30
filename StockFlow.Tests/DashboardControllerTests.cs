@@ -25,14 +25,53 @@ public class DashboardControllerTests
         using (var db = CreateContext(dbName))
         {
             var category = new Category { Name = "Laptops" };
-            var a = new Product { Name = "A", Sku = "A-1", Price = 100m, Quantity = 10, MinStockLevel = 3, Category = category };
-            var b = new Product { Name = "B", Sku = "B-1", Price = 50m, Quantity = 2, MinStockLevel = 5, Category = category };
 
-            var completed = new Order { CustomerName = "One", Status = OrderStatus.Completed };
-            completed.Items.Add(new OrderItem { Product = a, Quantity = 2, UnitPrice = 100m });
+            var a = new Product
+            {
+                Name = "A",
+                Sku = "A-1",
+                Price = 100m,
+                Quantity = 10,
+                MinStockLevel = 3,
+                Category = category
+            };
 
-            var cancelled = new Order { CustomerName = "Two", Status = OrderStatus.Cancelled };
-            cancelled.Items.Add(new OrderItem { Product = a, Quantity = 1, UnitPrice = 100m });
+            var b = new Product
+            {
+                Name = "B",
+                Sku = "B-1",
+                Price = 50m,
+                Quantity = 2,
+                MinStockLevel = 5,
+                Category = category
+            };
+
+            var completed = new Order
+            {
+                CustomerName = "One",
+                Status = OrderStatus.Completed
+            };
+
+            completed.Items.Add(new OrderItem
+            {
+                Product = a,
+                Quantity = 2,
+                UnitPrice = 100m
+            });
+
+            var cancelled = new Order
+            {
+                CustomerName = "Two",
+                Status = OrderStatus.Cancelled,
+                CancelledAt = DateTime.UtcNow
+            };
+
+            cancelled.Items.Add(new OrderItem
+            {
+                Product = a,
+                Quantity = 1,
+                UnitPrice = 100m
+            });
 
             db.AddRange(a, b, completed, cancelled);
             db.SaveChanges();
@@ -45,8 +84,10 @@ public class DashboardControllerTests
 
             Assert.Equal(2, summary.TotalProducts);
             Assert.Equal(12, summary.TotalUnits);
-            Assert.Equal(1100m, summary.StockValue);   // 10 x 100 + 2 x 50
-            Assert.Equal(1, summary.LowStockCount);    // only B is at or below its minimum
+            Assert.Equal(1100m, summary.StockValue);
+
+            // Only B is at or below its minimum
+            Assert.Equal(1, summary.LowStockCount);
             Assert.Equal(0, summary.OutOfStockCount);
 
             // The cancelled order is not counted as a sale
@@ -55,6 +96,7 @@ public class DashboardControllerTests
             Assert.Equal(1, summary.CancelledInPeriod);
 
             var top = Assert.Single(summary.TopProducts);
+
             Assert.Equal("A", top.ProductName);
             Assert.Equal(2, top.UnitsSold);
 
@@ -70,6 +112,7 @@ public class DashboardControllerTests
         var dbName = Guid.NewGuid().ToString();
 
         using var db = CreateContext(dbName);
+
         var result = await new DashboardController(db).GetSummary(1000);
 
         Assert.Equal(90, result.Value!.Days);
@@ -92,6 +135,7 @@ public class DashboardControllerTests
                 MinStockLevel = 2,
                 Category = new Category { Name = "Misc" }
             });
+
             db.SaveChanges();
         }
 

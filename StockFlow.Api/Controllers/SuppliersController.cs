@@ -60,9 +60,17 @@ public class SuppliersController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<SupplierDto>> Create(SupplierRequest request)
     {
+        var name = request.Name.Trim();
+
+        var exists = await _db.Suppliers.AnyAsync(s =>
+            s.Name.Trim().ToLower() == name.ToLower());
+
+        if (exists)
+            return Conflict("A supplier with this name already exists.");
+
         var supplier = new Supplier
         {
-            Name = request.Name,
+            Name = name,
             ContactPerson = request.ContactPerson,
             Email = request.Email,
             Phone = request.Phone,
@@ -87,13 +95,21 @@ public class SuppliersController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult<SupplierDto>> Update(int id, SupplierRequest request)
     {
-        var supplier = await _db.Suppliers
-            .FirstOrDefaultAsync(s => s.Id == id);
+        var supplier = await _db.Suppliers.FirstOrDefaultAsync(s => s.Id == id);
 
         if (supplier is null)
             return NotFound();
 
-        supplier.Name = request.Name;
+        var name = request.Name.Trim();
+
+        var exists = await _db.Suppliers.AnyAsync(s =>
+            s.Id != id &&
+            s.Name.Trim().ToLower() == name.ToLower());
+
+        if (exists)
+            return Conflict("A supplier with this name already exists.");
+
+        supplier.Name = name;
         supplier.ContactPerson = request.ContactPerson;
         supplier.Email = request.Email;
         supplier.Phone = request.Phone;
