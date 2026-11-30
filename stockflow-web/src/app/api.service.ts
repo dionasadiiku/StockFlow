@@ -42,6 +42,19 @@ export class ApiService {
     return this.http.post<Category>(`${this.baseUrl}/categories`, { name });
   }
 
+  updateCategory(id: number, name: string): Observable<Category> {
+    return this.http.put<Category>(
+      `${this.baseUrl}/categories/${id}`,
+      { name }
+    );
+  }
+
+  deleteCategory(id: number): Observable<void> {
+    return this.http.delete<void>(
+      `${this.baseUrl}/categories/${id}`
+    );
+  }
+
   // Orders
   getOrders(): Observable<Order[]> {
     return this.http.get<Order[]>(`${this.baseUrl}/orders`);

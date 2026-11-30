@@ -44,4 +44,55 @@ public class CategoriesController : ControllerBase
         var dto = new CategoryDto(category.Id, category.Name);
         return CreatedAtAction(nameof(GetAll), dto);
     }
+
+    // PUT /api/categories/5 (Admin only)
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<CategoryDto>> Update(
+        int id,
+        CreateCategoryRequest request)
+    {
+        var category = await _db.Categories.FindAsync(id);
+
+        if (category is null)
+            return NotFound();
+
+        var name = request.Name.Trim();
+
+        var normalizedName = name.ToUpperInvariant();
+
+        var exists = await _db.Categories.AnyAsync(c =>
+            c.Id != id && c.NormalizedName == normalizedName);
+
+        if (exists)
+            return Conflict("A category with this name already exists.");
+
+        category.Name = name;
+
+        await _db.SaveChangesAsync();
+
+        return new CategoryDto(category.Id, category.Name);
+    }
+    // DELETE /api/categories/5 (Admin only)
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var category = await _db.Categories.FindAsync(id);
+
+        if (category is null)
+            return NotFound();
+
+        var hasProducts = await _db.Products
+            .AnyAsync(p => p.CategoryId == id);
+
+        if (hasProducts)
+            return Conflict(
+                "This category cannot be deleted because it has products assigned to it. Reassign those products first.");
+
+        _db.Categories.Remove(category);
+        await _db.SaveChangesAsync();
+
+        return NoContent();
+    }
 }

@@ -9,6 +9,7 @@ export interface InputData {
   title: string;
   label: string;
   type: 'text' | 'number';
+  initialValue?: string | number;
 }
 
 @Component({
@@ -33,7 +34,8 @@ export class InputDialog {
   data = inject<InputData>(MAT_DIALOG_DATA);
   ref = inject<MatDialogRef<InputDialog, string | number>>(MatDialogRef);
 
-  value: string | number | null = this.data.type === 'number' ? 1 : '';
+  value: string | number | null =
+    this.data.initialValue ?? (this.data.type === 'number' ? 1 : '');
 
   valid(): boolean {
     if (this.data.type === 'number') {
