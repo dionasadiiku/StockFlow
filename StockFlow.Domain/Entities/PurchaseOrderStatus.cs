@@ -4,5 +4,6 @@ public enum PurchaseOrderStatus
 {
     Pending,
     Received,
-    Cancelled
+    Cancelled,
+    PartiallyReceived
 }

@@ -51,6 +51,27 @@ public class PurchaseOrdersController : ControllerBase
         return ToDto(order);
     }
 
+    // GET /api/purchaseorders/supplier/5
+    [HttpGet("supplier/{supplierId:int}")]
+    public async Task<ActionResult<List<PurchaseOrderDto>>> GetBySupplier(int supplierId)
+    {
+        var supplierExists = await _db.Suppliers
+            .AnyAsync(s => s.Id == supplierId);
+
+        if (!supplierExists)
+            return NotFound("Supplier not found.");
+
+        var orders = await _db.PurchaseOrders
+            .Include(o => o.Supplier)
+            .Include(o => o.Items)
+            .ThenInclude(i => i.Product)
+            .AsNoTracking()
+            .Where(o => o.SupplierId == supplierId)
+            .OrderByDescending(o => o.CreatedAt)
+            .ToListAsync();
+
+        return orders.Select(ToDto).ToList();
+    }
     // POST /api/purchaseorders
     [HttpPost]
     public async Task<ActionResult<PurchaseOrderDto>> Create(CreatePurchaseOrderRequest request)
@@ -92,11 +113,13 @@ public class PurchaseOrdersController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = order.Id }, ToDto(order));
     }
 
+
     // POST /api/purchaseorders/5/receive
     [HttpPost("{id:int}/receive")]
-    public async Task<ActionResult<PurchaseOrderDto>> Receive(int id)
+    public async Task<ActionResult<PurchaseOrderDto>> Receive(
+        int id,
+        ReceivePurchaseOrderRequest request)
     {
-        // Tracked on purpose: receiving changes the stock of the products
         var order = await _db.PurchaseOrders
             .Include(o => o.Supplier)
             .Include(o => o.Items)
@@ -106,23 +129,52 @@ public class PurchaseOrdersController : ControllerBase
         if (order is null)
             return NotFound();
 
-        if (order.Status != PurchaseOrderStatus.Pending)
-            return Conflict("Only pending purchase orders can be received.");
-
-        // The business rule lives in the PurchaseOrder entity (Domain): it increases the stock
-        order.Receive();
-
-        var user = CurrentUser();
-        foreach (var item in order.Items)
+        if (order.Status != PurchaseOrderStatus.Pending &&
+            order.Status != PurchaseOrderStatus.PartiallyReceived)
         {
+            return Conflict(
+                "Only pending or partially received purchase orders can be received.");
+        }
+
+        var receipts = request.Items
+            .Select(i => (
+                PurchaseOrderItemId: i.PurchaseOrderItemId,
+                Quantity: i.Quantity))
+            .ToList();
+
+        try
+        {
+            // Update the received quantities and product stock.
+            order.ReceiveItems(receipts);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+
+        // Create stock movements only for quantities received now.
+        foreach (var receipt in receipts)
+        {
+            var item = order.Items.Single(
+                i => i.Id == receipt.PurchaseOrderItemId);
+
             _db.StockMovements.Add(StockMovement.Create(
-                item.Product!, item.Quantity, StockMovementType.Purchase,
-                $"Purchase order #{order.Id} from {order.Supplier?.Name}", user));
+                item.Product!,
+                receipt.Quantity,
+                StockMovementType.Purchase,
+                $"Purchase order #{order.Id} from {order.Supplier?.Name}",
+                CurrentUser()));
         }
 
         await _db.SaveChangesAsync();
+
         return ToDto(order);
     }
+
 
     // POST /api/purchaseorders/5/cancel
     [HttpPost("{id:int}/cancel")]
@@ -146,13 +198,26 @@ public class PurchaseOrdersController : ControllerBase
         return ToDto(order);
     }
 
-    // The email of the logged-in user, stored in the stock history
-    private string CurrentUser() => User?.Identity?.Name ?? "unknown";
-
-    private static PurchaseOrderDto ToDto(PurchaseOrder o) =>
-        new(o.Id, o.SupplierId, o.Supplier?.Name ?? string.Empty, o.CreatedAt, o.ReceivedAt,
-            o.Total, o.Status.ToString(),
-            o.Items.Select(i => new PurchaseOrderItemDto(
-                i.ProductId, i.Product?.Name ?? string.Empty,
-                i.Quantity, i.UnitCost, i.LineTotal)).ToList());
+// The email of the logged-in user, stored in the stock history
+private string CurrentUser() => User?.Identity?.Name ?? "unknown";
+private static PurchaseOrderDto ToDto(PurchaseOrder o) =>
+    new(
+        o.Id,
+        o.SupplierId,
+        o.Supplier?.Name ?? string.Empty,
+        o.CreatedAt,
+        o.ReceivedAt,
+        o.Total,
+        o.Status.ToString(),
+        o.Items.Select(i => new PurchaseOrderItemDto(
+            i.Id,
+            i.ProductId,
+            i.Product?.Name ?? string.Empty,
+            i.Quantity,
+            i.ReceivedQuantity,
+            i.RemainingQuantity,
+            i.UnitCost,
+            i.LineTotal
+        )).ToList()
+    );
 }

@@ -27,9 +27,21 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 
         modelBuilder.Entity<Category>(entity =>
         {
-            entity.Property(c => c.Name).IsRequired().HasMaxLength(100);
-        });
+             entity.Property(c => c.Name)
+                .IsRequired()
+                .HasMaxLength(100);
 
+             // PostgreSQL generates this value automatically from Name.
+             entity.Property(c => c.NormalizedName)
+                 .HasMaxLength(100)
+                 .HasComputedColumnSql(
+                      "upper(btrim(\"Name\"))",
+                       stored: true);
+
+             // Prevent duplicate category names, ignoring case and outer spaces.
+             entity.HasIndex(c => c.NormalizedName)
+            .IsUnique();
+          });
         modelBuilder.Entity<Product>(entity =>
         {
             entity.Property(p => p.Name).IsRequired().HasMaxLength(200);

@@ -1,5 +1,12 @@
 **/bin
 **/obj
+**/node_modules
 **/.vs
 .git
 .github
+.env
+.env.*
+StockFlow-AI-Backup/
+**/*.db
+**/*.sqlite
+**/*.sqlite3

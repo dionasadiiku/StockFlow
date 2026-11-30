@@ -14,6 +14,6 @@ public record DashboardDto(
     int OrdersInPeriod,
     decimal RevenueInPeriod,
     int CancelledInPeriod,
-    int PendingPurchaseOrders,
+    int OpenPurchaseOrders,
     List<DailySalesDto> SalesByDay,
     List<TopProductDto> TopProducts);

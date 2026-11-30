@@ -9,7 +9,7 @@ namespace StockFlow.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Admin")] // only an Admin manages suppliers
+[Authorize(Roles = "Admin")] // Only an Admin manages suppliers
 public class SuppliersController : ControllerBase
 {
     private readonly AppDbContext _db;
@@ -26,7 +26,13 @@ public class SuppliersController : ControllerBase
         return await _db.Suppliers
             .AsNoTracking()
             .OrderBy(s => s.Name)
-            .Select(s => new SupplierDto(s.Id, s.Name, s.Email, s.Phone))
+            .Select(s => new SupplierDto(
+                s.Id,
+                s.Name,
+                s.ContactPerson,
+                s.Email,
+                s.Phone,
+                s.Address))
             .ToListAsync();
     }
 
@@ -34,11 +40,20 @@ public class SuppliersController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<SupplierDto>> GetById(int id)
     {
-        var supplier = await _db.Suppliers.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
+        var supplier = await _db.Suppliers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == id);
+
         if (supplier is null)
             return NotFound();
 
-        return new SupplierDto(supplier.Id, supplier.Name, supplier.Email, supplier.Phone);
+        return new SupplierDto(
+            supplier.Id,
+            supplier.Name,
+            supplier.ContactPerson,
+            supplier.Email,
+            supplier.Phone,
+            supplier.Address);
     }
 
     // POST /api/suppliers
@@ -48,14 +63,23 @@ public class SuppliersController : ControllerBase
         var supplier = new Supplier
         {
             Name = request.Name,
+            ContactPerson = request.ContactPerson,
             Email = request.Email,
-            Phone = request.Phone
+            Phone = request.Phone,
+            Address = request.Address
         };
 
         _db.Suppliers.Add(supplier);
         await _db.SaveChangesAsync();
 
-        var dto = new SupplierDto(supplier.Id, supplier.Name, supplier.Email, supplier.Phone);
+        var dto = new SupplierDto(
+            supplier.Id,
+            supplier.Name,
+            supplier.ContactPerson,
+            supplier.Email,
+            supplier.Phone,
+            supplier.Address);
+
         return CreatedAtAction(nameof(GetById), new { id = supplier.Id }, dto);
     }
 
@@ -63,16 +87,27 @@ public class SuppliersController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult<SupplierDto>> Update(int id, SupplierRequest request)
     {
-        var supplier = await _db.Suppliers.FirstOrDefaultAsync(s => s.Id == id);
+        var supplier = await _db.Suppliers
+            .FirstOrDefaultAsync(s => s.Id == id);
+
         if (supplier is null)
             return NotFound();
 
         supplier.Name = request.Name;
+        supplier.ContactPerson = request.ContactPerson;
         supplier.Email = request.Email;
         supplier.Phone = request.Phone;
+        supplier.Address = request.Address;
 
         await _db.SaveChangesAsync();
-        return new SupplierDto(supplier.Id, supplier.Name, supplier.Email, supplier.Phone);
+
+        return new SupplierDto(
+            supplier.Id,
+            supplier.Name,
+            supplier.ContactPerson,
+            supplier.Email,
+            supplier.Phone,
+            supplier.Address);
     }
 
     // DELETE /api/suppliers/5
@@ -80,6 +115,7 @@ public class SuppliersController : ControllerBase
     public async Task<IActionResult> Delete(int id)
     {
         var supplier = await _db.Suppliers.FindAsync(id);
+
         if (supplier is null)
             return NotFound();
 

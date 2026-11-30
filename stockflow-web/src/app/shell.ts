@@ -6,6 +6,7 @@ import { MatListModule } from '@angular/material/list';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { AuthService } from './auth.service';
+import { AssistantWidget } from './assistant-widget';
 
 const THEME_KEY = 'stockflow.theme';
 
@@ -13,7 +14,7 @@ const THEME_KEY = 'stockflow.theme';
   selector: 'app-shell',
   imports: [
     RouterOutlet, RouterLink, RouterLinkActive,
-    MatButtonModule, MatIconModule, MatListModule, MatSidenavModule, MatToolbarModule
+    MatButtonModule, MatIconModule, MatListModule, MatSidenavModule, MatToolbarModule, AssistantWidget
   ],
   template: `
     <mat-sidenav-container class="container">
@@ -73,6 +74,7 @@ const THEME_KEY = 'stockflow.theme';
         <div class="content">
           <router-outlet />
         </div>
+        <app-assistant-widget />
       </mat-sidenav-content>
     </mat-sidenav-container>
   `,
@@ -92,7 +94,9 @@ export class Shell {
     // Apply and remember the theme whenever it changes
     effect(() => {
       const isDark = this.dark();
-      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+
+      document.documentElement.classList.toggle('dark-theme', isDark);
+
       localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
     });
   }

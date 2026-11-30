@@ -15,6 +15,7 @@ import { ConfirmDialog } from './confirm-dialog';
 import { CreatePurchaseOrderRequest, Product, PurchaseOrder, Supplier } from './models';
 import { Notify } from './notify.service';
 import { errorMessage } from './util';
+import { ReceivePurchaseOrderDialog } from './receive-purchase-order-dialog';
 
 // One line of the purchase order being built, before it is sent to the API
 interface DraftLine {
@@ -113,7 +114,13 @@ interface DraftLine {
 
           <ul class="items">
             @for (i of o.items; track i.productId) {
-              <li>{{ i.productName }} x {{ i.quantity }} at {{ i.unitCost | currency }} each</li>
+              <li>
+                <strong>{{ i.productName }}</strong>
+                — Ordered: {{ i.quantity }},
+                Received: {{ i.receivedQuantity }},
+                Remaining: {{ i.remainingQuantity }}
+                ({{ i.unitCost | currency }} each)
+              </li>
             }
           </ul>
 
@@ -121,7 +128,7 @@ interface DraftLine {
             <p class="note">Received on {{ o.receivedAt | date: 'medium' }}</p>
           }
 
-          @if (o.status === 'Pending') {
+          @if (o.status === 'Pending' || o.status === 'PartiallyReceived') {
             <div class="actions">
               <button mat-flat-button type="button" (click)="receive(o)">
                 <mat-icon>inventory</mat-icon> Receive goods
@@ -235,30 +242,33 @@ export class Purchases {
     });
   }
 
-  receive(order: PurchaseOrder) {
-    this.dialog
-      .open(ConfirmDialog, {
-        width: '420px',
-        data: {
-          title: 'Receive goods',
-          message: `Mark purchase order #${order.id} as received? The stock will be increased.`,
-          confirmText: 'Receive'
-        }
-      })
-      .afterClosed()
-      .subscribe((confirmed?: boolean) => {
-        if (!confirmed) return;
+receive(order: PurchaseOrder) {
+  this.dialog
+    .open(ReceivePurchaseOrderDialog, {
+      width: '560px',
+      maxWidth: '95vw',
+      data: order
+    })
+    .afterClosed()
+    .subscribe((items?: { purchaseOrderItemId: number; quantity: number }[]) => {
+      if (!items || items.length === 0) return;
 
-        this.api.receivePurchaseOrder(order.id).subscribe({
-          next: () => {
-            this.notify.success(`Purchase order #${order.id} received, stock updated`);
-            this.loadOrders();
-            this.loadProducts();
-          },
-          error: err => this.notify.error(errorMessage(err, 'Could not receive the purchase order.'))
-        });
+      this.api.receivePurchaseOrder(order.id, items).subscribe({
+        next: updated => {
+          const message = updated.status === 'Received'
+            ? `Purchase order #${order.id} fully received.`
+            : `Purchase order #${order.id} partially received.`;
+
+          this.notify.success(message);
+          this.loadOrders();
+          this.loadProducts();
+        },
+        error: err => this.notify.error(
+          errorMessage(err, 'Could not receive the purchase order.')
+        )
       });
-  }
+    });
+}
 
   cancel(order: PurchaseOrder) {
     this.dialog

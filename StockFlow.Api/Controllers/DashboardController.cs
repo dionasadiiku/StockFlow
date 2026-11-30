@@ -71,11 +71,17 @@ public class DashboardController : ControllerBase
             .Take(5)
             .ToList();
 
-        var cancelled = await _db.Orders
-            .CountAsync(o => o.Status == OrderStatus.Cancelled && o.CreatedAt >= from);
+// Count orders by the actual cancellation date
+var cancelled = await _db.Orders
+    .CountAsync(o =>
+        o.Status == OrderStatus.Cancelled &&
+        o.CancelledAt >= from);
 
-        var pendingPurchases = await _db.PurchaseOrders
-            .CountAsync(o => o.Status == PurchaseOrderStatus.Pending);
+// Include pending and partially received purchase orders
+var openPurchases = await _db.PurchaseOrders
+    .CountAsync(o =>
+        o.Status == PurchaseOrderStatus.Pending ||
+        o.Status == PurchaseOrderStatus.PartiallyReceived);
 
         return new DashboardDto(
             days,
@@ -87,7 +93,7 @@ public class DashboardController : ControllerBase
             sold.Select(s => s.OrderId).Distinct().Count(),
             sold.Sum(s => s.Revenue),
             cancelled,
-            pendingPurchases,
+            openPurchases,
             salesByDay,
             topProducts);
     }

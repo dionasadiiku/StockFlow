@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   AppUser, Category, CreateOrderRequest, CreateProductRequest, CreatePurchaseOrderRequest,
@@ -10,7 +10,7 @@ import {
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private http = inject(HttpClient);
-  private baseUrl = 'https://localhost:7114/api';
+  private baseUrl = 'http://localhost:8080/api';
 
   // Products
   getProducts(): Observable<Product[]> {
@@ -55,11 +55,38 @@ export class ApiService {
     return this.http.post<Order>(`${this.baseUrl}/orders/${id}/cancel`, {});
   }
 
-  // Stock history
-  getMovements(productId?: number | null): Observable<StockMovement[]> {
-    const query = productId ? `?productId=${productId}` : '';
-    return this.http.get<StockMovement[]>(`${this.baseUrl}/stockmovements${query}`);
+// Stock history with filters
+getMovements(
+  productId?: number | null,
+  type?: string | null,
+  fromDate?: string | null,
+  toDate?: string | null,
+  take: number = 500
+): Observable<StockMovement[]> {
+
+  let params = new HttpParams().set('take', take);
+
+  if (productId != null) {
+    params = params.set('productId', productId);
   }
+
+  if (type) {
+    params = params.set('type', type);
+  }
+
+  if (fromDate) {
+    params = params.set('fromDate', fromDate);
+  }
+
+  if (toDate) {
+    params = params.set('toDate', toDate);
+  }
+
+  return this.http.get<StockMovement[]>(
+    `${this.baseUrl}/stockmovements`,
+    { params }
+  );
+}
 
   // Suppliers
   getSuppliers(): Observable<Supplier[]> {
@@ -82,14 +109,25 @@ export class ApiService {
   getPurchaseOrders(): Observable<PurchaseOrder[]> {
     return this.http.get<PurchaseOrder[]>(`${this.baseUrl}/purchaseorders`);
   }
-
+  
+  getPurchaseOrdersBySupplier(supplierId: number): Observable<PurchaseOrder[]> {
+  return this.http.get<PurchaseOrder[]>(
+    `${this.baseUrl}/purchaseorders/supplier/${supplierId}`
+  );
+}
   createPurchaseOrder(request: CreatePurchaseOrderRequest): Observable<PurchaseOrder> {
     return this.http.post<PurchaseOrder>(`${this.baseUrl}/purchaseorders`, request);
   }
 
-  receivePurchaseOrder(id: number): Observable<PurchaseOrder> {
-    return this.http.post<PurchaseOrder>(`${this.baseUrl}/purchaseorders/${id}/receive`, {});
-  }
+receivePurchaseOrder(
+  id: number,
+  items: { purchaseOrderItemId: number; quantity: number }[]
+): Observable<PurchaseOrder> {
+  return this.http.post<PurchaseOrder>(
+    `${this.baseUrl}/purchaseorders/${id}/receive`,
+    { items }
+  );
+}
 
   cancelPurchaseOrder(id: number): Observable<PurchaseOrder> {
     return this.http.post<PurchaseOrder>(`${this.baseUrl}/purchaseorders/${id}/cancel`, {});
@@ -116,4 +154,14 @@ export class ApiService {
   registerUser(request: RegisterRequest): Observable<AppUser> {
     return this.http.post<AppUser>(`${this.baseUrl}/auth/register`, request);
   }
+  // AI Assistant
+askAssistant(
+  question: string,
+  history: { role: 'user' | 'assistant'; content: string }[] = []
+): Observable<{ answer: string }> {
+  return this.http.post<{ answer: string }>(
+    `${this.baseUrl}/Assistant/ask`,
+    { question, history }
+  );
+}
 }

@@ -10,7 +10,7 @@ const STORAGE_KEY = 'stockflow.auth';
 export class AuthService {
   private http = inject(HttpClient);
   private router = inject(Router);
-  private baseUrl = 'https://localhost:7114/api';
+  private baseUrl = 'http://localhost:8080/api';
 
   // The current session, restored from localStorage when the page loads
   private session = signal<AuthResponse | null>(this.load());

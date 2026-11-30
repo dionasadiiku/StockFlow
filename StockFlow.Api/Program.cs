@@ -1,3 +1,4 @@
+
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -5,16 +6,32 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using StockFlow.Api.Services;
+using StockFlow.Api.Services.Groq;
 using StockFlow.Infrastructure.Data;
 using StockFlow.Infrastructure.Identity;
+using StockFlow.Api.Services.Inventory;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Groq AI
+var groqOptions = builder.Configuration
+    .GetSection(GroqOptions.SectionName)
+    .Get<GroqOptions>() ?? new GroqOptions();
+
+builder.Services.AddSingleton(groqOptions);
+builder.Services.AddHttpClient<GroqClient>();
+
+builder.Services.AddScoped<InventoryTools>();
+
+// AI Assistant
+builder.Services.AddScoped<AssistantService>();
+
 // Database
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Identity: users, roles and password hashing, stored in our database
+// Identity: users, roles and password hashing
 builder.Services
     .AddIdentityCore<ApplicationUser>(options =>
     {
@@ -39,7 +56,8 @@ builder.Services
             ValidateIssuerSigningKey = true,
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
             ValidAudience = builder.Configuration["Jwt:Audience"],
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwtKey)),
             ClockSkew = TimeSpan.FromMinutes(1)
         };
     });

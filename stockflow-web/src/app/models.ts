@@ -98,28 +98,33 @@ export interface StockMovement {
   createdAt: string;
   orderId: number | null;
 }
-// Same shape as SupplierDto in the C# API
 export interface Supplier {
   id: number;
   name: string;
+  contactPerson: string | null;
   email: string | null;
   phone: string | null;
+  address: string | null;
 }
 
 export interface SupplierRequest {
   name: string;
+  contactPerson: string | null;
   email: string | null;
   phone: string | null;
+  address: string | null;
 }
 
 export interface PurchaseOrderItem {
+  id: number;
   productId: number;
   productName: string;
   quantity: number;
+  receivedQuantity: number;
+  remainingQuantity: number;
   unitCost: number;
   lineTotal: number;
 }
-
 // Same shape as PurchaseOrderDto in the C# API
 export interface PurchaseOrder {
   id: number;
@@ -160,7 +165,7 @@ export interface DashboardSummary {
   ordersInPeriod: number;
   revenueInPeriod: number;
   cancelledInPeriod: number;
-  pendingPurchaseOrders: number;
+  openPurchaseOrders: number;
   salesByDay: DailySales[];
   topProducts: TopProduct[];
 }
